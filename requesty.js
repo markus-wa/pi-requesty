@@ -7,7 +7,8 @@ const PROVIDER = "requesty";
 const DEFAULT_BASE_URL = "https://router.requesty.ai/v1";
 const DEFAULT_NAME = "Requesty";
 const DEFAULT_CONTEXT_WINDOW = 128000;
-const DEFAULT_MAX_TOKENS = 4096;
+/** Pi's own default for a models.json entry without `maxTokens`. */
+const DEFAULT_MAX_TOKENS = 16384;
 
 function normalizeBaseUrl(baseUrl) {
   return baseUrl.replace(/\/+$/, "");
@@ -127,7 +128,8 @@ async function discoverModels({ baseUrl, apiKey, previousModels = [] }) {
   return payload.data
     .filter((model) => model && typeof model.id === "string" && model.id.length > 0)
     .map((model) => {
-      const previousCost = previousById.get(model.id)?.cost;
+      const previous = previousById.get(model.id);
+      const previousCost = previous?.cost;
 
       return {
         id: model.id,
@@ -141,7 +143,7 @@ async function discoverModels({ baseUrl, apiKey, previousModels = [] }) {
           cacheWrite: priceOrPrevious(model.caching_price, previousCost?.cacheWrite),
         },
         contextWindow: model.context_window || DEFAULT_CONTEXT_WINDOW,
-        maxTokens: model.max_output_tokens || DEFAULT_MAX_TOKENS,
+        maxTokens: model.max_output_tokens || previous?.maxTokens || DEFAULT_MAX_TOKENS,
       };
     });
 }

@@ -252,3 +252,26 @@ describe("catalog price fallback", () => {
     assert.equal(ctx.notifications.at(-1)?.level, "success");
   });
 });
+
+describe("catalog output limit fallback", () => {
+  async function registeredMaxTokens(catalogModel, previousModel) {
+    activeStub = stubFetch([{ id: "policy/kimi-k3.1-pro", ...catalogModel }]);
+    writeModelsJson(modelsJsonWith({ id: "policy/kimi-k3.1-pro", ...previousModel }));
+
+    const pi = createPi();
+    await requestyExtension(pi);
+    return pi.providers.get("requesty").models[0].maxTokens;
+  }
+
+  it("keeps the models.json limit when the catalog omits one", async () => {
+    assert.equal(await registeredMaxTokens({ max_output_tokens: undefined }, { maxTokens: 131072 }), 131072);
+  });
+
+  it("prefers the catalog limit when the catalog publishes one", async () => {
+    assert.equal(await registeredMaxTokens({ max_output_tokens: 262144 }, { maxTokens: 131072 }), 262144);
+  });
+
+  it("uses Pi's default limit when neither source has one", async () => {
+    assert.equal(await registeredMaxTokens({ max_output_tokens: undefined }, {}), 16384);
+  });
+});
